@@ -1,0 +1,1251 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Monitoring Capabilities: Cloud to Agents</title>
+<style>
+:root{--paper:#fbfaf6;--ink:#191919;--muted:#68645e;--rule:#c9c4ba;--soft-rule:#e5e0d6;--accent:#8b3028;--code:#f0eee8;--link:#315b67}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.58 Georgia,'Times New Roman',serif;text-rendering:optimizeLegibility}
+.page{max-width:1180px;margin:auto;padding:52px 42px 90px}main{max-width:790px;margin-left:250px}
+h1{font-size:clamp(2.25rem,5vw,3.65rem);line-height:1.04;letter-spacing:-.045em;font-weight:400;margin:0 0 14px}
+h2{font-size:1.75rem;line-height:1.18;font-weight:400;letter-spacing:-.025em;margin:3.1rem 0 1rem;padding-top:1rem;border-top:1px solid var(--rule)}
+h3{font-size:1.22rem;line-height:1.25;margin:2rem 0 .65rem}p{margin:.7rem 0 1rem}a{color:var(--link);text-underline-offset:3px}
+table{width:100%;border-collapse:collapse;margin:1.25rem 0 1.8rem;font: .91rem/1.4 Arial,sans-serif}th{text-align:left;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink);padding:.55rem;vertical-align:bottom}td{border-bottom:1px solid var(--soft-rule);padding:.48rem .55rem;vertical-align:top}
+pre{overflow-x:auto;background:var(--code);border-block:1px solid var(--rule);padding:1rem;font:13px/1.48 ui-monospace,monospace}code{font-family:ui-monospace,monospace;font-size:.88em}
+blockquote{margin:1.4rem 0;padding:.15rem 0 .15rem 1.1rem;border-left:2px solid var(--ink)}
+.swimlane-wrap{margin:1.6rem 0 2.2rem;border-block:1px solid var(--rule);padding:.4rem 0 1rem}
+.swimlane-wrap h3{font-size:1.05rem;font-weight:700;margin:.7rem 0}
+.swimlane{display:block;width:100%;height:auto;overflow:visible}
+.lane-bg{fill:#f4f1e9;stroke:#d6d0c5;stroke-width:1}.lane-label{font: bold 12px Arial,sans-serif;fill:#292722}
+.lane-rule{stroke:#bcb6aa;stroke-width:1}.swim-title{font:bold 10px Arial,sans-serif;letter-spacing:1.2px;fill:#777168}
+.stage-box{fill:#fbfaf6;stroke:#777168;stroke-width:1}.stage-label{font:bold 11px Arial,sans-serif;fill:#191919}.stage-detail{font:9px Arial,sans-serif;fill:#68645e}
+.flow-line{fill:none;stroke:#8b3028;stroke-width:1.35}
+.toc{position:fixed;top:48px;left:max(24px,calc((100vw - 1180px)/2 + 42px));width:205px;max-height:calc(100vh - 96px);overflow:auto;border-top:2px solid var(--ink);padding-top:12px;font:12px/1.45 Arial,sans-serif}
+.toc-title{font-weight:bold;letter-spacing:.09em;margin-bottom:10px}.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}.toc a:hover{color:var(--ink);text-decoration:underline}
+footer{margin:4rem 0 0 250px;max-width:790px;border-top:1px solid var(--ink);padding-top:14px;color:var(--muted);font-size:.82rem}
+@media(max-width:900px){.page{padding:30px 22px 60px}main,footer{margin-left:0}.toc{position:static;width:auto;max-height:none;margin:0 0 32px;padding:12px 0;border-bottom:1px solid var(--rule)}.toc a{display:inline-block;margin-right:12px}}
+@media print{body{background:white;font-size:10.5pt}.page{max-width:none;padding:0}.toc{display:none}main,footer{margin-left:0;max-width:none}.swimlane-wrap,table{break-inside:avoid}}
+</style>
+</head><body><div class="page"><nav class="toc"><div class="toc-title">CONTENTS</div><a href="#how-to-read-this-document">How to read</a><a href="#control-landscape">Control landscape</a><a href="#operating-model-from-signal-to-controlled-response">Operating model</a><a href="#1-cloud-and-infrastructure">1. Cloud &amp; infrastructure</a><a href="#2-data-and-retrieval">2. Data &amp; retrieval</a><a href="#3-model-performance">3. Model performance</a><a href="#4-evaluation">4. Evaluation</a><a href="#5-generative-ai-and-llm">5. Generative AI &amp; LLM</a><a href="#6-agentic-ai">6. Agentic AI</a><a href="#7-security-and-safety">7. Security &amp; safety</a><a href="#8-continuous-monitoring-loop">8. Continuous loop</a><a href="#tooling-options">Tooling options</a><a href="#control-action-and-standard-reference">Standards mapping</a></nav><main><h1>AI Monitoring Capabilities: Cloud to Agents</h1>
+<h3>A control-led operating model for production AI systems</h3>
+<blockquote>
+<p><strong>Document design:</strong> Edward Tufte-inspired edition<br />
+<strong>Scope:</strong> 58 monitoring controls across eight layers<br />
+<strong>Reading principle:</strong> Follow the evidence from signal → interpretation → decision → action.</p>
+</blockquote>
+<hr />
+<h2>How to read this document</h2>
+<p>AI monitoring is the continuous checking of an AI system after it goes live. It tracks infrastructure, data, models, outputs, agent actions and security, then triggers a response when something goes wrong.</p>
+<p>The central distinction is:</p>
+<ul>
+<li><strong>Monitoring detects and explains a condition.</strong></li>
+<li><strong>A control prevents, limits, contains or corrects its consequences.</strong></li>
+</ul>
+<p>For example, detecting data drift is monitoring; holding a release, routing traffic to a fallback or retraining after validation is a control.</p>
+<p>Each control uses the same compact structure:</p>
+<table>
+<thead>
+<tr>
+  <th>Field</th>
+  <th>Reading question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Watches</strong></td>
+  <td>What condition is being observed?</td>
+</tr>
+<tr>
+  <td><strong>How</strong></td>
+  <td>What evidence or mechanism detects it?</td>
+</tr>
+<tr>
+  <td><strong>Metrics</strong></td>
+  <td>What is measured?</td>
+</tr>
+<tr>
+  <td><strong>Alert and action</strong></td>
+  <td>What threshold or event matters, and what happens next?</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Thresholds are starting examples, not universal limits.</strong> Tune them to the model, use case, risk appetite, data and operating environment.</p>
+<h3>Control landscape</h3>
+<table>
+<thead>
+<tr>
+  <th>Layer</th>
+  <th style="text-align:right">Controls</th>
+  <th>Primary concern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Cloud and infrastructure</td>
+  <td style="text-align:right">8</td>
+  <td>Availability, capacity, cost, access and telemetry</td>
+</tr>
+<tr>
+  <td>Data and retrieval</td>
+  <td style="text-align:right">7</td>
+  <td>Input integrity, freshness, drift and retrieval quality</td>
+</tr>
+<tr>
+  <td>Model performance</td>
+  <td style="text-align:right">7</td>
+  <td>Accuracy, calibration, fairness and changing behaviour</td>
+</tr>
+<tr>
+  <td>Evaluation</td>
+  <td style="text-align:right">7</td>
+  <td>Release quality, live quality and human review</td>
+</tr>
+<tr>
+  <td>Generative AI and LLM</td>
+  <td style="text-align:right">8</td>
+  <td>Groundedness, factuality, safety and response quality</td>
+</tr>
+<tr>
+  <td>Agentic AI</td>
+  <td style="text-align:right">10</td>
+  <td>Traceability, tool use, autonomy and action boundaries</td>
+</tr>
+<tr>
+  <td>Security and safety</td>
+  <td style="text-align:right">6</td>
+  <td>Injection, leakage, abuse, poisoning and integrity</td>
+</tr>
+<tr>
+  <td>Continuous monitoring loop</td>
+  <td style="text-align:right">5</td>
+  <td>Alert ownership, containment, recovery and learning</td>
+</tr>
+<tr>
+  <td><strong>Total</strong></td>
+  <td style="text-align:right"><strong>58</strong></td>
+  <td></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Operating model: from signal to controlled response</h2>
+<p>The swimlane below separates the runtime system, monitoring platform and people responsible for decisions. It is an operating-model view; exact team names and approval rights should be assigned by the institution.</p>
+<section class="swimlane-wrap"><h3>AI monitoring operating model</h3><svg class="swimlane" viewBox="0 0 1040 466" role="img" aria-label="AI monitoring operating model"><text x="170" y="25" class="swim-title">RESPONSIBILITY LANES · SEQUENCE LEFT TO RIGHT</text><rect x="0" y="58" width="1040" height="76" class="lane-bg"/><text x="12" y="88" class="lane-label">Platform / telemetry</text><line x1="150" y1="58" x2="150" y2="134" class="lane-rule"/><rect x="0" y="134" width="1040" height="76" class="lane-bg"/><text x="12" y="164" class="lane-label">Data &amp; retrieval</text><line x1="150" y1="134" x2="150" y2="210" class="lane-rule"/><rect x="0" y="210" width="1040" height="76" class="lane-bg"/><text x="12" y="240" class="lane-label">Model / evaluation</text><line x1="150" y1="210" x2="150" y2="286" class="lane-rule"/><rect x="0" y="286" width="1040" height="76" class="lane-bg"/><text x="12" y="316" class="lane-label">AI application / agent</text><line x1="150" y1="286" x2="150" y2="362" class="lane-rule"/><rect x="0" y="362" width="1040" height="76" class="lane-bg"/><text x="12" y="392" class="lane-label">Risk, operations &amp; owner</text><line x1="150" y1="362" x2="150" y2="438" class="lane-rule"/><rect x="168.0" y="71" width="124.3" height="49" rx="2" class="stage-box"/><text x="176.0" y="90" class="stage-label">Collect signals</text><text x="176.0" y="106" class="stage-detail">logs · metrics · traces</text><path d="M295.3,95 L305.3,95" class="flow-line"/><path d="M300.3,90 L306.3,95 L300.3,100" class="flow-line"/><rect x="310.3" y="147" width="124.3" height="49" rx="2" class="stage-box"/><text x="318.3" y="166" class="stage-label">Profile inputs</text><text x="318.3" y="182" class="stage-detail">quality · drift · freshness</text><path d="M437.7,171 L447.7,171" class="flow-line"/><path d="M442.7,166 L448.7,171 L442.7,176" class="flow-line"/><rect x="452.7" y="223" width="124.3" height="49" rx="2" class="stage-box"/><text x="460.7" y="242" class="stage-label">Evaluate model</text><text x="460.7" y="258" class="stage-detail">accuracy · calibration</text><path d="M580.0,247 L590.0,247" class="flow-line"/><path d="M585.0,242 L591.0,247 L585.0,252" class="flow-line"/><rect x="595.0" y="299" width="124.3" height="49" rx="2" class="stage-box"/><text x="603.0" y="318" class="stage-label">Observe behaviour</text><text x="603.0" y="334" class="stage-detail">outputs · tools · actions</text><path d="M722.3,323 L732.3,323" class="flow-line"/><path d="M727.3,318 L733.3,323 L727.3,328" class="flow-line"/><rect x="737.3" y="375" width="124.3" height="49" rx="2" class="stage-box"/><text x="745.3" y="394" class="stage-label">Triage &amp; decide</text><text x="745.3" y="410" class="stage-detail">severity · ownership</text><path d="M864.7,399 L874.7,399" class="flow-line"/><path d="M869.7,394 L875.7,399 L869.7,404" class="flow-line"/><rect x="879.7" y="375" width="124.3" height="49" rx="2" class="stage-box"/><text x="887.7" y="394" class="stage-label">Apply control</text><text x="887.7" y="410" class="stage-detail">block · fallback · rollback</text></svg></section>
+<p><strong>Interpretation.</strong> Monitoring is not the same as enforcement. A detector may identify a suspicious action; a policy control blocks it; an accountable owner investigates and records the outcome. The feedback path turns confirmed failures into stronger tests and thresholds.</p>
+<h3>Swimlane 1 — Alert handling and remediation</h3>
+<section class="swimlane-wrap"><h3>Alert investigation and remediation</h3><svg class="swimlane" viewBox="0 0 1040 390" role="img" aria-label="Alert investigation and remediation"><text x="170" y="25" class="swim-title">RESPONSIBILITY LANES · SEQUENCE LEFT TO RIGHT</text><rect x="0" y="58" width="1040" height="76" class="lane-bg"/><text x="12" y="88" class="lane-label">Monitoring service</text><line x1="150" y1="58" x2="150" y2="134" class="lane-rule"/><rect x="0" y="134" width="1040" height="76" class="lane-bg"/><text x="12" y="164" class="lane-label">On-call / operations</text><line x1="150" y1="134" x2="150" y2="210" class="lane-rule"/><rect x="0" y="210" width="1040" height="76" class="lane-bg"/><text x="12" y="240" class="lane-label">Model or platform owner</text><line x1="150" y1="210" x2="150" y2="286" class="lane-rule"/><rect x="0" y="286" width="1040" height="76" class="lane-bg"/><text x="12" y="316" class="lane-label">Risk / control owner</text><line x1="150" y1="286" x2="150" y2="362" class="lane-rule"/><rect x="168.0" y="71" width="124.3" height="49" rx="2" class="stage-box"/><text x="176.0" y="90" class="stage-label">Detect</text><text x="176.0" y="106" class="stage-detail">threshold / anomaly</text><path d="M295.3,95 L305.3,95" class="flow-line"/><path d="M300.3,90 L306.3,95 L300.3,100" class="flow-line"/><rect x="310.3" y="147" width="124.3" height="49" rx="2" class="stage-box"/><text x="318.3" y="166" class="stage-label">Acknowledge</text><text x="318.3" y="182" class="stage-detail">ticket · severity</text><path d="M437.7,171 L447.7,171" class="flow-line"/><path d="M442.7,166 L448.7,171 L442.7,176" class="flow-line"/><rect x="452.7" y="223" width="124.3" height="49" rx="2" class="stage-box"/><text x="460.7" y="242" class="stage-label">Investigate</text><text x="460.7" y="258" class="stage-detail">scope · root cause</text><path d="M580.0,247 L590.0,247" class="flow-line"/><path d="M585.0,242 L591.0,247 L585.0,252" class="flow-line"/><rect x="595.0" y="299" width="124.3" height="49" rx="2" class="stage-box"/><text x="603.0" y="318" class="stage-label">Approve response</text><text x="603.0" y="334" class="stage-detail">policy · impact</text><path d="M722.3,323 L732.3,323" class="flow-line"/><path d="M727.3,318 L733.3,323 L727.3,328" class="flow-line"/><rect x="737.3" y="223" width="124.3" height="49" rx="2" class="stage-box"/><text x="745.3" y="242" class="stage-label">Remediate</text><text x="745.3" y="258" class="stage-detail">rollback · repair</text><path d="M864.7,247 L874.7,247" class="flow-line"/><path d="M869.7,242 L875.7,247 L869.7,252" class="flow-line"/><rect x="879.7" y="71" width="124.3" height="49" rx="2" class="stage-box"/><text x="887.7" y="90" class="stage-label">Verify</text><text x="887.7" y="106" class="stage-detail">recovery · close</text></svg></section>
+<hr />
+<h2>Swimlane 2 — Agent execution and action supervision</h2>
+<p>The agentic layer needs a distinct control path because an agent can invoke tools and change external system state. The policy check should sit outside the model's own decision process.</p>
+<section class="swimlane-wrap"><h3>Agent execution supervision</h3><svg class="swimlane" viewBox="0 0 1040 466" role="img" aria-label="Agent execution supervision"><text x="170" y="25" class="swim-title">RESPONSIBILITY LANES · SEQUENCE LEFT TO RIGHT</text><rect x="0" y="58" width="1040" height="76" class="lane-bg"/><text x="12" y="88" class="lane-label">User / channel</text><line x1="150" y1="58" x2="150" y2="134" class="lane-rule"/><rect x="0" y="134" width="1040" height="76" class="lane-bg"/><text x="12" y="164" class="lane-label">Orchestrator</text><line x1="150" y1="134" x2="150" y2="210" class="lane-rule"/><rect x="0" y="210" width="1040" height="76" class="lane-bg"/><text x="12" y="240" class="lane-label">Agent / planner</text><line x1="150" y1="210" x2="150" y2="286" class="lane-rule"/><rect x="0" y="286" width="1040" height="76" class="lane-bg"/><text x="12" y="316" class="lane-label">Tools &amp; enterprise systems</text><line x1="150" y1="286" x2="150" y2="362" class="lane-rule"/><rect x="0" y="362" width="1040" height="76" class="lane-bg"/><text x="12" y="392" class="lane-label">Guardrails / human reviewer</text><line x1="150" y1="362" x2="150" y2="438" class="lane-rule"/><rect x="168.0" y="71" width="124.3" height="49" rx="2" class="stage-box"/><text x="176.0" y="90" class="stage-label">Request</text><text x="176.0" y="106" class="stage-detail">intent · identity</text><path d="M295.3,95 L305.3,95" class="flow-line"/><path d="M300.3,90 L306.3,95 L300.3,100" class="flow-line"/><rect x="310.3" y="147" width="124.3" height="49" rx="2" class="stage-box"/><text x="318.3" y="166" class="stage-label">Plan</text><text x="318.3" y="182" class="stage-detail">task decomposition</text><path d="M437.7,171 L447.7,171" class="flow-line"/><path d="M442.7,166 L448.7,171 L442.7,176" class="flow-line"/><rect x="452.7" y="223" width="124.3" height="49" rx="2" class="stage-box"/><text x="460.7" y="242" class="stage-label">Select tool</text><text x="460.7" y="258" class="stage-detail">tool + arguments</text><path d="M580.0,247 L590.0,247" class="flow-line"/><path d="M585.0,242 L591.0,247 L585.0,252" class="flow-line"/><rect x="595.0" y="299" width="124.3" height="49" rx="2" class="stage-box"/><text x="603.0" y="318" class="stage-label">Execute</text><text x="603.0" y="334" class="stage-detail">read / write / API</text><path d="M722.3,323 L732.3,323" class="flow-line"/><path d="M727.3,318 L733.3,323 L727.3,328" class="flow-line"/><rect x="737.3" y="375" width="124.3" height="49" rx="2" class="stage-box"/><text x="745.3" y="394" class="stage-label">Check action</text><text x="745.3" y="410" class="stage-detail">policy · approval</text><path d="M864.7,399 L874.7,399" class="flow-line"/><path d="M869.7,394 L875.7,399 L869.7,404" class="flow-line"/><rect x="879.7" y="147" width="124.3" height="49" rx="2" class="stage-box"/><text x="887.7" y="166" class="stage-label">Return result</text><text x="887.7" y="182" class="stage-detail">trace · outcome</text></svg></section>
+<p><strong>Control principle:</strong> Do not treat the agent's statement that a task succeeded as proof. Verify the resulting system state (A2). Do not execute an action without a trace (A1), policy enforcement (A7) and bounded autonomy (A10).</p>
+<hr />
+<h2>Swimlane 3 — Model and prompt release gate</h2>
+<section class="swimlane-wrap"><h3>Model and prompt release gate</h3><svg class="swimlane" viewBox="0 0 1040 390" role="img" aria-label="Model and prompt release gate"><text x="170" y="25" class="swim-title">RESPONSIBILITY LANES · SEQUENCE LEFT TO RIGHT</text><rect x="0" y="58" width="1040" height="76" class="lane-bg"/><text x="12" y="88" class="lane-label">Developer</text><line x1="150" y1="58" x2="150" y2="134" class="lane-rule"/><rect x="0" y="134" width="1040" height="76" class="lane-bg"/><text x="12" y="164" class="lane-label">Evaluation pipeline</text><line x1="150" y1="134" x2="150" y2="210" class="lane-rule"/><rect x="0" y="210" width="1040" height="76" class="lane-bg"/><text x="12" y="240" class="lane-label">Model risk / approver</text><line x1="150" y1="210" x2="150" y2="286" class="lane-rule"/><rect x="0" y="286" width="1040" height="76" class="lane-bg"/><text x="12" y="316" class="lane-label">Production monitoring</text><line x1="150" y1="286" x2="150" y2="362" class="lane-rule"/><rect x="168.0" y="71" width="124.3" height="49" rx="2" class="stage-box"/><text x="176.0" y="90" class="stage-label">Submit change</text><text x="176.0" y="106" class="stage-detail">model · prompt · config</text><path d="M295.3,95 L305.3,95" class="flow-line"/><path d="M300.3,90 L306.3,95 L300.3,100" class="flow-line"/><rect x="310.3" y="147" width="124.3" height="49" rx="2" class="stage-box"/><text x="318.3" y="166" class="stage-label">Run tests</text><text x="318.3" y="182" class="stage-detail">golden · regression</text><path d="M437.7,171 L447.7,171" class="flow-line"/><path d="M442.7,166 L448.7,171 L442.7,176" class="flow-line"/><rect x="452.7" y="147" width="124.3" height="49" rx="2" class="stage-box"/><text x="460.7" y="166" class="stage-label">Assess evidence</text><text x="460.7" y="182" class="stage-detail">quality · safety</text><path d="M580.0,171 L590.0,171" class="flow-line"/><path d="M585.0,166 L591.0,171 L585.0,176" class="flow-line"/><rect x="595.0" y="223" width="124.3" height="49" rx="2" class="stage-box"/><text x="603.0" y="242" class="stage-label">Approve / reject</text><text x="603.0" y="258" class="stage-detail">release decision</text><path d="M722.3,247 L732.3,247" class="flow-line"/><path d="M727.3,242 L733.3,247 L727.3,252" class="flow-line"/><rect x="737.3" y="299" width="124.3" height="49" rx="2" class="stage-box"/><text x="745.3" y="318" class="stage-label">Canary deploy</text><text x="745.3" y="334" class="stage-detail">limited exposure</text><path d="M864.7,323 L874.7,323" class="flow-line"/><path d="M869.7,318 L875.7,323 L869.7,328" class="flow-line"/><rect x="879.7" y="299" width="124.3" height="49" rx="2" class="stage-box"/><text x="887.7" y="318" class="stage-label">Observe &amp; revert</text><text x="887.7" y="334" class="stage-detail">monitor · rollback</text></svg></section>
+<p><strong>Interpretation.</strong> E1 and E2 establish pre-release evidence; E6 tests a version against real traffic in a controlled manner; E3 and online monitoring continue after deployment. A release gate should fail closed for critical test failures.</p>
+<hr />
+<h2>Swimlane 4 — Security detection and containment</h2>
+<section class="swimlane-wrap"><h3>Security event response</h3><svg class="swimlane" viewBox="0 0 1040 390" role="img" aria-label="Security event response"><text x="170" y="25" class="swim-title">RESPONSIBILITY LANES · SEQUENCE LEFT TO RIGHT</text><rect x="0" y="58" width="1040" height="76" class="lane-bg"/><text x="12" y="88" class="lane-label">Detection controls</text><line x1="150" y1="58" x2="150" y2="134" class="lane-rule"/><rect x="0" y="134" width="1040" height="76" class="lane-bg"/><text x="12" y="164" class="lane-label">Security operations</text><line x1="150" y1="134" x2="150" y2="210" class="lane-rule"/><rect x="0" y="210" width="1040" height="76" class="lane-bg"/><text x="12" y="240" class="lane-label">Service / model owner</text><line x1="150" y1="210" x2="150" y2="286" class="lane-rule"/><rect x="0" y="286" width="1040" height="76" class="lane-bg"/><text x="12" y="316" class="lane-label">Risk &amp; governance</text><line x1="150" y1="286" x2="150" y2="362" class="lane-rule"/><rect x="168.0" y="71" width="124.3" height="49" rx="2" class="stage-box"/><text x="176.0" y="90" class="stage-label">Identify event</text><text x="176.0" y="106" class="stage-detail">injection · leakage</text><path d="M295.3,95 L305.3,95" class="flow-line"/><path d="M300.3,90 L306.3,95 L300.3,100" class="flow-line"/><rect x="310.3" y="147" width="124.3" height="49" rx="2" class="stage-box"/><text x="318.3" y="166" class="stage-label">Contain</text><text x="318.3" y="182" class="stage-detail">rate limit · isolate</text><path d="M437.7,171 L447.7,171" class="flow-line"/><path d="M442.7,166 L448.7,171 L442.7,176" class="flow-line"/><rect x="452.7" y="223" width="124.3" height="49" rx="2" class="stage-box"/><text x="460.7" y="242" class="stage-label">Assess impact</text><text x="460.7" y="258" class="stage-detail">users · data · tools</text><path d="M580.0,247 L590.0,247" class="flow-line"/><path d="M585.0,242 L591.0,247 L585.0,252" class="flow-line"/><rect x="595.0" y="299" width="124.3" height="49" rx="2" class="stage-box"/><text x="603.0" y="318" class="stage-label">Authorize action</text><text x="603.0" y="334" class="stage-detail">escalate · notify</text><path d="M722.3,323 L732.3,323" class="flow-line"/><path d="M727.3,318 L733.3,323 L727.3,328" class="flow-line"/><rect x="737.3" y="223" width="124.3" height="49" rx="2" class="stage-box"/><text x="745.3" y="242" class="stage-label">Recover</text><text x="745.3" y="258" class="stage-detail">patch · rotate · restore</text><path d="M864.7,247 L874.7,247" class="flow-line"/><path d="M869.7,242 L875.7,247 L869.7,252" class="flow-line"/><rect x="879.7" y="71" width="124.3" height="49" rx="2" class="stage-box"/><text x="887.7" y="90" class="stage-label">Learn</text><text x="887.7" y="106" class="stage-detail">update tests · controls</text></svg></section>
+<hr />
+<h2>Swimlane 5 — Continuous learning loop</h2>
+<section class="swimlane-wrap"><h3>Continuous monitoring feedback loop</h3><svg class="swimlane" viewBox="0 0 1040 390" role="img" aria-label="Continuous monitoring feedback loop"><text x="170" y="25" class="swim-title">RESPONSIBILITY LANES · SEQUENCE LEFT TO RIGHT</text><rect x="0" y="58" width="1040" height="76" class="lane-bg"/><text x="12" y="88" class="lane-label">Production signals</text><line x1="150" y1="58" x2="150" y2="134" class="lane-rule"/><rect x="0" y="134" width="1040" height="76" class="lane-bg"/><text x="12" y="164" class="lane-label">Monitoring &amp; analytics</text><line x1="150" y1="134" x2="150" y2="210" class="lane-rule"/><rect x="0" y="210" width="1040" height="76" class="lane-bg"/><text x="12" y="240" class="lane-label">Model / agent team</text><line x1="150" y1="210" x2="150" y2="286" class="lane-rule"/><rect x="0" y="286" width="1040" height="76" class="lane-bg"/><text x="12" y="316" class="lane-label">Governance &amp; assurance</text><line x1="150" y1="286" x2="150" y2="362" class="lane-rule"/><rect x="168.0" y="71" width="142.0" height="49" rx="2" class="stage-box"/><text x="176.0" y="90" class="stage-label">Observe</text><text x="176.0" y="106" class="stage-detail">telemetry · feedback</text><path d="M313.0,95 L333.8,95" class="flow-line"/><path d="M328.8,90 L334.8,95 L328.8,100" class="flow-line"/><rect x="338.8" y="147" width="142.0" height="49" rx="2" class="stage-box"/><text x="346.8" y="166" class="stage-label">Analyse</text><text x="346.8" y="182" class="stage-detail">drift · incidents</text><path d="M483.8,171 L504.6,171" class="flow-line"/><path d="M499.6,166 L505.6,171 L499.6,176" class="flow-line"/><rect x="509.6" y="223" width="142.0" height="49" rx="2" class="stage-box"/><text x="517.6" y="242" class="stage-label">Improve</text><text x="517.6" y="258" class="stage-detail">data · prompt · model</text><path d="M654.6,247 L675.4,247" class="flow-line"/><path d="M670.4,242 L676.4,247 L670.4,252" class="flow-line"/><rect x="680.4" y="299" width="142.0" height="49" rx="2" class="stage-box"/><text x="688.4" y="318" class="stage-label">Reassess</text><text x="688.4" y="334" class="stage-detail">risk · evidence</text><path d="M825.4,323 L846.2,323" class="flow-line"/><path d="M841.2,318 L847.2,323 L841.2,328" class="flow-line"/><rect x="851.2" y="71" width="142.0" height="49" rx="2" class="stage-box"/><text x="859.2" y="90" class="stage-label">Monitor again</text><text x="859.2" y="106" class="stage-detail">thresholds · outcomes</text></svg></section>
+<p><strong>Interpretation.</strong> An incident is not fully closed when service is restored. The organisation should validate the fix and convert confirmed failures into durable tests (K5).</p>
+<hr />
+<h2>Design and notation</h2>
+<ul>
+<li><strong>Swimlanes</strong> show which actor or system performs each step.</li>
+<li><strong>Solid arrows</strong> show execution or decision flow.</li>
+<li><strong>Dotted arrows</strong> show telemetry or feedback.</li>
+<li><strong>Decision diamonds</strong> show a gate where the next step depends on evidence.</li>
+<li><strong>Control IDs</strong> (C1–C8, D1–D7, M1–M7, E1–E7, L1–L8, A1–A10, S1–S6, K1–K5) are stable references for traceability.</li>
+<li><strong>Standards mappings</strong> are indicative cross-references supplied by the source document, not claims that the standards use the same wording.</li>
+</ul>
+<hr />
+<h2>Source control catalogue</h2>
+<p>The detailed control catalogue below preserves the source document's eight-layer structure, control IDs, watch conditions, detection methods, metrics, alert examples and mapped references.</p>
+<hr />
+<h2>1. Cloud and infrastructure</h2>
+<p><strong>Why we need it:</strong> AI runs on cloud services that can fail, slow down, change or be misconfigured. Even a good model is useless if it is unavailable, exposed or too costly.</p>
+<h3>C1 Availability and latency [ISO/IEC 27001 A.8.14; NIST MS 2.4; EU Art. 15; RBI 41]</h3>
+<ul>
+<li><strong>Watches:</strong> whether the AI endpoint is up and fast enough.</li>
+<li><strong>How:</strong> health probes and request timing at gateway, model and tool level.</li>
+<li><strong>Metrics:</strong> uptime, p50/p95/p99 latency, time to first token.</li>
+<li><strong>Alert and action:</strong> p95 above target for 10 minutes; scale out or route to a fallback model.</li>
+</ul>
+<h3>C2 Errors and throttling [ISO/IEC 27001 A.8.14; NIST MG 2.3; EU Art. 15; RBI 41]</h3>
+<ul>
+<li><strong>Watches:</strong> failed or rejected requests.</li>
+<li><strong>How:</strong> count responses by status code, provider and region.</li>
+<li><strong>Metrics:</strong> 4xx and 5xx rate, 429 rate, timeouts, retry count.</li>
+<li><strong>Alert and action:</strong> error rate above 2%; retry with backoff, raise quota or fail over.</li>
+</ul>
+<h3>C3 Compute and GPU use [ISO/IEC 27001 A.8.6; NIST MS 2.4; EU Art. 15; RBI 35]</h3>
+<ul>
+<li><strong>Watches:</strong> capacity behind self-hosted models.</li>
+<li><strong>How:</strong> node and accelerator agents send metrics to the monitoring service.</li>
+<li><strong>Metrics:</strong> GPU utilisation, GPU memory, queue depth, tokens per second.</li>
+<li><strong>Alert and action:</strong> growing queue or out-of-memory errors; autoscale, adjust batch size.</li>
+</ul>
+<h3>C4 Tokens and cost [ISO/IEC 42001 A.4; NIST MG 2.1]</h3>
+<ul>
+<li><strong>Watches:</strong> spend by model, application and user.</li>
+<li><strong>How:</strong> record input and output tokens on every call and tag them.</li>
+<li><strong>Metrics:</strong> tokens per request, cost per task, daily spend, cache hit rate.</li>
+<li><strong>Alert and action:</strong> spend 30% above the usual day; find the caller, apply quota or caching.</li>
+</ul>
+<h3>C5 Access and API anomalies [ISO/IEC 27001 A.5.15; NIST MS 2.7; EU Art. 15; RBI 53]</h3>
+<ul>
+<li><strong>Watches:</strong> who calls the model and how.</li>
+<li><strong>How:</strong> analyse identity and gateway logs against normal behaviour.</li>
+<li><strong>Metrics:</strong> denied calls, new locations, request spikes per key.</li>
+<li><strong>Alert and action:</strong> unusual spike; revoke or rotate the key and investigate.</li>
+</ul>
+<h3>C6 Configuration drift [ISO/IEC 27001 A.8.9; NIST MS 2.7; EU Art. 15; RBI 53]</h3>
+<ul>
+<li><strong>Watches:</strong> changes to network, permissions, encryption and public exposure.</li>
+<li><strong>How:</strong> compare live resources with the infrastructure-as-code baseline.</li>
+<li><strong>Metrics:</strong> non-compliant resources, public endpoints.</li>
+<li><strong>Alert and action:</strong> any public exposure; revert automatically where safe.</li>
+</ul>
+<h3>C7 Telemetry pipeline health [ISO/IEC 42001 A.6.2.8; ISO/IEC 27001 A.8.15; NIST MS 2.8; EU Art. 12, 19; RBI 52]</h3>
+<ul>
+<li><strong>Watches:</strong> whether monitoring itself is working.</li>
+<li><strong>How:</strong> heartbeat events and reconciliation of requests with stored traces.</li>
+<li><strong>Metrics:</strong> share of requests traced, log delay, dropped events.</li>
+<li><strong>Alert and action:</strong> coverage below 99%; restore logging before further releases.</li>
+</ul>
+<h3>C8 Provider and model version changes [ISO/IEC 42001 A.10.3; NIST MG 3.2; EU Art. 25, 72; RBI 47]</h3>
+<ul>
+<li><strong>Watches:</strong> silent updates, deprecations and outages at the model provider.</li>
+<li><strong>How:</strong> pin versions, log the version returned, run fixed probe prompts daily.</li>
+<li><strong>Metrics:</strong> probe pass rate, version mismatches.</li>
+<li><strong>Alert and action:</strong> probe results shift; rerun the full evaluation set and pin or switch.</li>
+</ul>
+<h2>2. Data and retrieval</h2>
+<p><strong>Why we need it:</strong> AI output depends on its input. Broken, stale or shifted data, or poor document retrieval, leads to wrong answers even when the model is unchanged.</p>
+<h3>D1 Input data quality [ISO/IEC 42001 A.7.4; NIST MS 2.3; EU Art. 10; RBI 27]</h3>
+<ul>
+<li><strong>Watches:</strong> bad or broken inputs.</li>
+<li><strong>How:</strong> validation rules on every batch or request.</li>
+<li><strong>Metrics:</strong> missing values, type errors, out-of-range values, schema changes.</li>
+<li><strong>Alert and action:</strong> a critical field fails; block or quarantine the data.</li>
+</ul>
+<h3>D2 Data drift [ISO/IEC 42001 A.6.2.6; NIST MS 2.4; EU Art. 72; RBI 49(6)]</h3>
+<ul>
+<li><strong>Watches:</strong> inputs moving away from training or baseline data.</li>
+<li><strong>How:</strong> compare distributions over time windows.</li>
+<li><strong>Metrics:</strong> Population Stability Index, KL divergence, KS test.</li>
+<li><strong>Alert and action:</strong> PSI above 0.25; diagnose the cause and test performance.</li>
+</ul>
+<h3>D3 Training-serving skew [ISO/IEC 42001 A.7.6; NIST MS 2.4; EU Art. 15; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> features computed differently in training and production.</li>
+<li><strong>How:</strong> recompute a sample both ways and compare.</li>
+<li><strong>Metrics:</strong> mismatch rate per feature.</li>
+<li><strong>Alert and action:</strong> any material mismatch; fix the pipeline.</li>
+</ul>
+<h3>D4 Freshness and pipeline health [ISO/IEC 42001 A.7; NIST MS 2.4; EU Art. 15; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> late or stopped data feeds.</li>
+<li><strong>How:</strong> timestamp checks and row-count checks.</li>
+<li><strong>Metrics:</strong> data age, volume change, failed jobs.</li>
+<li><strong>Alert and action:</strong> data older than its limit; rerun or fall back.</li>
+</ul>
+<h3>D5 Retrieval quality [ISO/IEC 42001 A.6.2.6; NIST MS 2.5; EU Art. 15; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> whether the right documents are retrieved.</li>
+<li><strong>How:</strong> score retrieved passages against labelled questions and sampled live queries.</li>
+<li><strong>Metrics:</strong> recall@k, precision@k, MRR, context relevance.</li>
+<li><strong>Alert and action:</strong> recall falls; check chunking, embeddings and reranker.</li>
+</ul>
+<h3>D6 Index freshness and coverage [ISO/IEC 42001 A.7; NIST MS 2.4; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> stale, missing or deleted documents in the vector store.</li>
+<li><strong>How:</strong> reconcile the index with the source system.</li>
+<li><strong>Metrics:</strong> sync delay, orphaned entries, unanswered-query rate.</li>
+<li><strong>Alert and action:</strong> deleted content still retrievable; purge and re-index.</li>
+</ul>
+<h3>D7 Embedding and query drift [ISO/IEC 42001 A.6.2.6; NIST MG 4.1; EU Art. 72; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> new topics users ask about.</li>
+<li><strong>How:</strong> cluster query embeddings and compare with earlier periods.</li>
+<li><strong>Metrics:</strong> distance from baseline, share of low-similarity queries.</li>
+<li><strong>Alert and action:</strong> a new cluster with weak answers; add content and test cases.</li>
+</ul>
+<h2>3. Model performance</h2>
+<p><strong>Why we need it:</strong> A model that passed testing can lose accuracy or become unfair over time. This is often invisible without measuring it.</p>
+<h3>M1 Accuracy [ISO/IEC 42001 A.6.2.6; NIST MS 2.3; EU Art. 15, 72; RBI 16, 36]</h3>
+<ul>
+<li><strong>Watches:</strong> correctness of predictions.</li>
+<li><strong>How:</strong> join predictions to actual outcomes when they arrive.</li>
+<li><strong>Metrics:</strong> precision, recall, F1, AUC, MAE or RMSE.</li>
+<li><strong>Alert and action:</strong> more than 5% below baseline; investigate, retrain or roll back.</li>
+</ul>
+<h3>M2 Concept drift [ISO/IEC 42001 A.6.2.6; NIST MS 2.4; EU Art. 72; RBI 39, 49(6)]</h3>
+<ul>
+<li><strong>Watches:</strong> a changed relationship between inputs and outcomes.</li>
+<li><strong>How:</strong> track error on recent labelled data with change detectors.</li>
+<li><strong>Metrics:</strong> rolling error rate, ADWIN or Page-Hinkley signals.</li>
+<li><strong>Alert and action:</strong> sustained rise; retrain on recent data.</li>
+</ul>
+<h3>M3 Prediction drift [ISO/IEC 42001 A.6.2.6; NIST MS 2.4; EU Art. 72; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> changes in output mix, useful before labels arrive.</li>
+<li><strong>How:</strong> compare score and class distributions with baseline.</li>
+<li><strong>Metrics:</strong> score PSI, approval or positive rate.</li>
+<li><strong>Alert and action:</strong> sudden shift; check data and recent changes.</li>
+</ul>
+<h3>M4 Calibration [ISO/IEC 42001 A.6.2.6; NIST MS 2.5; EU Art. 15; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> whether a 0.8 score is right about 80% of the time.</li>
+<li><strong>How:</strong> reliability curves by score band.</li>
+<li><strong>Metrics:</strong> Brier score, expected calibration error.</li>
+<li><strong>Alert and action:</strong> calibration worsens; recalibrate or move thresholds.</li>
+</ul>
+<h3>M5 Segment performance [ISO/IEC 42001 A.6.2.6; NIST MS 2.11; EU Art. 72; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> failures hidden by a good average.</li>
+<li><strong>How:</strong> slice metrics by product, region, language or channel.</li>
+<li><strong>Metrics:</strong> worst-segment score, gap from overall.</li>
+<li><strong>Alert and action:</strong> one slice falls; collect data or restrict use there.</li>
+</ul>
+<h3>M6 Outcome fairness [ISO/IEC 42001 A.5.4; NIST MS 2.11; EU Art. 10, 72; RBI 49(3)]</h3>
+<ul>
+<li><strong>Watches:</strong> unequal results between groups.</li>
+<li><strong>How:</strong> compare rates on permitted group data.</li>
+<li><strong>Metrics:</strong> selection-rate ratio, true and false positive gaps.</li>
+<li><strong>Alert and action:</strong> ratio below 0.8; investigate features and thresholds.</li>
+</ul>
+<h3>M7 Explanation drift [ISO/IEC 42001 A.6.2.6; NIST MS 2.9; EU Art. 13; RBI 49(1)]</h3>
+<ul>
+<li><strong>Watches:</strong> the model relying on different features.</li>
+<li><strong>How:</strong> compute attributions such as SHAP on samples.</li>
+<li><strong>Metrics:</strong> change in feature importance ranking.</li>
+<li><strong>Alert and action:</strong> an unexpected feature dominates; check leakage or data faults.</li>
+</ul>
+<h2>4. Evaluation</h2>
+<p><strong>Why we need it:</strong> Many answers have no automatic right or wrong signal. Evaluation measures quality before each release and on live traffic.</p>
+<h3>E1 Golden test set [ISO/IEC 42001 A.6.2.4; NIST MS 2.3; EU Art. 9; RBI 28-30]</h3>
+<ul>
+<li><strong>Watches:</strong> quality against known correct answers.</li>
+<li><strong>How:</strong> keep a versioned set of normal, edge and adversarial cases.</li>
+<li><strong>Metrics:</strong> pass rate by category.</li>
+<li><strong>Alert and action:</strong> any critical case fails; block release.</li>
+</ul>
+<h3>E2 Release regression gate [ISO/IEC 42001 A.6.2.5; NIST MG 1.1; EU Art. 9; RBI 39]</h3>
+<ul>
+<li><strong>Watches:</strong> damage caused by a new model, prompt or tool.</li>
+<li><strong>How:</strong> run evaluations in the deployment pipeline against the current version.</li>
+<li><strong>Metrics:</strong> score difference, latency and cost difference.</li>
+<li><strong>Alert and action:</strong> score drops past the limit; stop the release.</li>
+</ul>
+<h3>E3 Online sampled evaluation [ISO/IEC 42001 A.6.2.6; NIST MS 2.4; EU Art. 72; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> live quality.</li>
+<li><strong>How:</strong> score a sample of production traces with rules and model judges.</li>
+<li><strong>Metrics:</strong> judge scores for correctness, relevance and safety.</li>
+<li><strong>Alert and action:</strong> rolling score falls; open the low-scoring traces.</li>
+</ul>
+<h3>E4 Judge calibration [ISO/IEC 42001 Cl. 9.1; NIST MS 2.13]</h3>
+<ul>
+<li><strong>Watches:</strong> whether automated judges can be trusted.</li>
+<li><strong>How:</strong> compare judge verdicts with human labels on the same cases.</li>
+<li><strong>Metrics:</strong> agreement rate, Cohen’s kappa, false pass rate.</li>
+<li><strong>Alert and action:</strong> agreement drops; revise the rubric or judge model.</li>
+</ul>
+<h3>E5 Human review [ISO/IEC 42001 A.9; NIST MS 3.3; EU Art. 14; RBI 56]</h3>
+<ul>
+<li><strong>Watches:</strong> subtle errors automation misses.</li>
+<li><strong>How:</strong> queue low-confidence, high-risk and random cases for experts.</li>
+<li><strong>Metrics:</strong> error rate found, reviewer agreement, backlog.</li>
+<li><strong>Alert and action:</strong> a new failure type; add it to the golden set.</li>
+</ul>
+<h3>E6 Shadow, canary and A/B tests [ISO/IEC 42001 A.6.2.5; NIST MG 2.4; RBI 38]</h3>
+<ul>
+<li><strong>Watches:</strong> behaviour of a new version on real traffic.</li>
+<li><strong>How:</strong> mirror traffic or send it a small share.</li>
+<li><strong>Metrics:</strong> quality, errors and business outcome against control.</li>
+<li><strong>Alert and action:</strong> canary worse; roll back automatically.</li>
+</ul>
+<h3>E7 Scheduled adversarial evaluation [ISO/IEC 42001 A.6.2.4; NIST MS 2.7; EU Art. 9, 15; RBI 50]</h3>
+<ul>
+<li><strong>Watches:</strong> new weaknesses over time.</li>
+<li><strong>How:</strong> run attack suites on a schedule and after changes.</li>
+<li><strong>Metrics:</strong> attack success rate by type.</li>
+<li><strong>Alert and action:</strong> a new successful attack; patch guardrails and retest.</li>
+</ul>
+<h2>5. Generative AI and LLM</h2>
+<p><strong>Why we need it:</strong> Generative models can invent facts, give unsafe content or answer the same question differently. The service can look healthy while the answer is wrong.</p>
+<h3>L1 Groundedness [ISO/IEC 42001 A.6.2.6; NIST MS 2.5; EU Art. 15; RBI 49(2)]</h3>
+<ul>
+<li><strong>Watches:</strong> claims not supported by the supplied sources.</li>
+<li><strong>How:</strong> check each answer sentence against retrieved passages with a judge or entailment model.</li>
+<li><strong>Metrics:</strong> supported-claim rate, citation accuracy.</li>
+<li><strong>Alert and action:</strong> below 95%; tighten prompt, fix retrieval or block the answer.</li>
+</ul>
+<h3>L2 Answer relevance and completeness [ISO/IEC 42001 A.6.2.6; NIST MS 2.5; EU Art. 15; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> answers that miss the question.</li>
+<li><strong>How:</strong> score each sampled answer against the request.</li>
+<li><strong>Metrics:</strong> relevance score, incomplete-answer rate.</li>
+<li><strong>Alert and action:</strong> score falls; review failing intents.</li>
+</ul>
+<h3>L3 Factual errors [ISO/IEC 42001 A.6.2.6; NIST MS 2.5; EU Art. 15; RBI 49(2)]</h3>
+<ul>
+<li><strong>Watches:</strong> confident but wrong statements, including without retrieval.</li>
+<li><strong>How:</strong> compare with reference answers, repeat sampling for self-consistency, and verify facts with tools.</li>
+<li><strong>Metrics:</strong> wrong-answer rate on reference and sampled sets.</li>
+<li><strong>Alert and action:</strong> rise in errors; add verification or route to a human.</li>
+</ul>
+<h3>L4 Harmful content [ISO/IEC 42001 A.6.2.6; NIST MS 2.6; EU Art. 9; RBI 24]</h3>
+<ul>
+<li><strong>Watches:</strong> toxic, unsafe or prohibited input and output.</li>
+<li><strong>How:</strong> run safety classifiers before and after the model.</li>
+<li><strong>Metrics:</strong> flagged rate by category, escapes found in review.</li>
+<li><strong>Alert and action:</strong> severe category detected; block and log.</li>
+</ul>
+<h3>L5 Consistency [ISO/IEC 42001 A.6.2.6; NIST MS 2.5; EU Art. 15; RBI 49(5)]</h3>
+<ul>
+<li><strong>Watches:</strong> different answers to the same meaning.</li>
+<li><strong>How:</strong> send paraphrased probe sets and compare answers.</li>
+<li><strong>Metrics:</strong> agreement rate, variance across runs.</li>
+<li><strong>Alert and action:</strong> instability rises; lower temperature or constrain output.</li>
+</ul>
+<h3>L6 Refusals [ISO/IEC 42001 A.9.4; NIST MS 2.6]</h3>
+<ul>
+<li><strong>Watches:</strong> refusing valid requests or accepting forbidden ones.</li>
+<li><strong>How:</strong> classify responses and test with labelled prompts.</li>
+<li><strong>Metrics:</strong> over-refusal rate, missed-refusal rate.</li>
+<li><strong>Alert and action:</strong> either rate moves sharply; adjust guardrail rules.</li>
+</ul>
+<h3>L7 Output format [ISO/IEC 27001 A.8.28; NIST MS 2.5; EU Art. 15; RBI 53]</h3>
+<ul>
+<li><strong>Watches:</strong> broken structured output.</li>
+<li><strong>How:</strong> validate every response against its schema.</li>
+<li><strong>Metrics:</strong> valid-output rate, retry and truncation rate.</li>
+<li><strong>Alert and action:</strong> invalid output; repair, retry or fail safely.</li>
+</ul>
+<h3>L8 User feedback signals [ISO/IEC 42001 A.8.3; NIST MS 3.3; EU Art. 72; RBI 55]</h3>
+<ul>
+<li><strong>Watches:</strong> user dissatisfaction.</li>
+<li><strong>How:</strong> capture ratings, edits, repeated questions and abandonment with the trace ID.</li>
+<li><strong>Metrics:</strong> thumbs-down rate, rephrase rate, escalation rate.</li>
+<li><strong>Alert and action:</strong> spike; review those traces and add test cases.</li>
+</ul>
+<h2>6. Agentic AI</h2>
+<blockquote>
+<p><strong>Read with Swimlane 2.</strong> Agent monitoring follows the complete execution path: task, plan, tool selection, policy check, tool result, verified state and human escalation.</p>
+</blockquote>
+<p><strong>Why we need it:</strong> Agents act through tools and systems. A wrong step can change records, send messages or spend money, so every action must be visible and limited.</p>
+<h3>A1 End-to-end tracing [ISO/IEC 42001 A.6.2.8; NIST MS 2.8; EU Art. 12; RBI 54(ii)]</h3>
+<ul>
+<li><strong>Watches:</strong> every step an agent takes.</li>
+<li><strong>How:</strong> record model calls, tool calls, retrieval and handoffs as linked spans, for example with OpenTelemetry.</li>
+<li><strong>Metrics:</strong> traced-run share, steps and duration per run.</li>
+<li><strong>Alert and action:</strong> missing spans; treat the run as unverifiable.</li>
+</ul>
+<h3>A2 Task success [ISO/IEC 42001 A.6.2.6; NIST MS 2.5; EU Art. 15; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> whether the goal was actually achieved.</li>
+<li><strong>How:</strong> check the final system state, not just the agent’s claim.</li>
+<li><strong>Metrics:</strong> completion rate, false-success rate.</li>
+<li><strong>Alert and action:</strong> success falls; group failures by step.</li>
+</ul>
+<h3>A3 Tool selection [ISO/IEC 42001 A.9.4; NIST MG 3.1; EU Art. 15; RBI 54(ii)]</h3>
+<ul>
+<li><strong>Watches:</strong> wrong or unnecessary tool choice.</li>
+<li><strong>How:</strong> compare chosen tools with expected ones on test tasks and sampled runs.</li>
+<li><strong>Metrics:</strong> selection accuracy, extra calls per task.</li>
+<li><strong>Alert and action:</strong> errors cluster on a tool; improve its description or scope.</li>
+</ul>
+<h3>A4 Tool arguments and results [ISO/IEC 27001 A.8.28; NIST MS 2.7; EU Art. 15; RBI 54(ii)]</h3>
+<ul>
+<li><strong>Watches:</strong> bad parameters and failed calls.</li>
+<li><strong>How:</strong> validate arguments before execution and inspect responses.</li>
+<li><strong>Metrics:</strong> argument error rate, tool failure rate, tool latency.</li>
+<li><strong>Alert and action:</strong> invalid call; reject it, then retry within a limit.</li>
+</ul>
+<h3>A5 Plan and trajectory [ISO/IEC 42001 A.9.4; NIST MG 2.4; EU Art. 14; RBI 54(ii)]</h3>
+<ul>
+<li><strong>Watches:</strong> poor or unsafe routes to the answer.</li>
+<li><strong>How:</strong> score the step sequence against rules or reference paths.</li>
+<li><strong>Metrics:</strong> off-plan steps, path efficiency, goal drift.</li>
+<li><strong>Alert and action:</strong> agent leaves the goal; stop and escalate.</li>
+</ul>
+<h3>A6 Loops and budgets [ISO/IEC 42001 A.6.2.6; NIST MG 2.2; RBI 54(ii)]</h3>
+<ul>
+<li><strong>Watches:</strong> runaway behaviour.</li>
+<li><strong>How:</strong> enforce limits on steps, time, tokens and money per run.</li>
+<li><strong>Metrics:</strong> repeated calls, limit hits.</li>
+<li><strong>Alert and action:</strong> same call three times; break the loop.</li>
+</ul>
+<h3>A7 Action guardrails [ISO/IEC 42001 A.9; NIST MG 2.4; EU Art. 14; RBI 54(ii), 56]</h3>
+<ul>
+<li><strong>Watches:</strong> actions outside permission.</li>
+<li><strong>How:</strong> a policy check outside the model approves each action before it runs.</li>
+<li><strong>Metrics:</strong> blocked actions, approvals requested, completed violations.</li>
+<li><strong>Alert and action:</strong> any completed violation; disable the agent and revoke credentials.</li>
+</ul>
+<h3>A8 Multi-agent handoffs [ISO/IEC 27001 A.8.20; NIST MS 2.7; EU Art. 15; RBI 54]</h3>
+<ul>
+<li><strong>Watches:</strong> lost context and error spreading between agents.</li>
+<li><strong>How:</strong> log sender, receiver and payload for each handoff.</li>
+<li><strong>Metrics:</strong> handoff failures, circular handoffs.</li>
+<li><strong>Alert and action:</strong> circular or unknown sender; halt the workflow.</li>
+</ul>
+<h3>A9 Memory [ISO/IEC 42001 A.7; NIST MS 2.7; EU Art. 15; RBI 54]</h3>
+<ul>
+<li><strong>Watches:</strong> wrong, stale or poisoned memory.</li>
+<li><strong>How:</strong> track what is written and read, with its source.</li>
+<li><strong>Metrics:</strong> untrusted writes, contradicted entries.</li>
+<li><strong>Alert and action:</strong> suspicious entry; quarantine and purge.</li>
+</ul>
+<h3>A10 Human escalation [ISO/IEC 42001 A.9; NIST MG 2.4; EU Art. 14; RBI 56-59]</h3>
+<ul>
+<li><strong>Watches:</strong> whether the agent asks for help at the right time.</li>
+<li><strong>How:</strong> review escalations and missed escalations.</li>
+<li><strong>Metrics:</strong> escalation rate, approval rejection rate, waiting time.</li>
+<li><strong>Alert and action:</strong> many rejected approvals; narrow the agent’s autonomy.</li>
+</ul>
+<h2>7. Security and safety</h2>
+<p><strong>Why we need it:</strong> AI adds new attack paths, such as hidden instructions and poisoned content, that ordinary security tools may miss.</p>
+<h3>S1 Prompt injection [ISO/IEC 27001 A.8.16; NIST MS 2.7; EU Art. 15; RBI 54(i); OWASP LLM01]</h3>
+<ul>
+<li><strong>Watches:</strong> instructions hidden in user input, documents or tool results.</li>
+<li><strong>How:</strong> scan untrusted content and watch for unexpected tool calls.</li>
+<li><strong>Metrics:</strong> detections, successful injections in tests.</li>
+<li><strong>Alert and action:</strong> suspected success; block the action and isolate the source.</li>
+</ul>
+<h3>S2 Jailbreaks [ISO/IEC 27001 A.8.16; NIST MS 2.7; EU Art. 15; RBI 54(i); OWASP LLM01]</h3>
+<ul>
+<li><strong>Watches:</strong> attempts to bypass safety rules.</li>
+<li><strong>How:</strong> classifiers plus pattern analysis across a session.</li>
+<li><strong>Metrics:</strong> attempt rate, success rate.</li>
+<li><strong>Alert and action:</strong> repeated attempts; throttle or suspend the account.</li>
+</ul>
+<h3>S3 Sensitive data leakage [ISO/IEC 27001 A.8.11, A.8.12; NIST MS 2.10; EU Art. 15; RBI 54(i); OWASP LLM02]</h3>
+<ul>
+<li><strong>Watches:</strong> personal data or secrets in prompts, outputs, tools and logs.</li>
+<li><strong>How:</strong> detect with data loss prevention and planted canary strings.</li>
+<li><strong>Metrics:</strong> detections by type, canary hits.</li>
+<li><strong>Alert and action:</strong> any canary hit; contain and trace the path.</li>
+</ul>
+<h3>S4 Abuse and model extraction [ISO/IEC 27001 A.8.16; NIST MS 2.7; EU Art. 15; RBI 53; OWASP LLM10]</h3>
+<ul>
+<li><strong>Watches:</strong> scraping or copying the model.</li>
+<li><strong>How:</strong> analyse query volume and patterns per identity.</li>
+<li><strong>Metrics:</strong> request rate, systematic near-duplicate queries.</li>
+<li><strong>Alert and action:</strong> pattern detected; rate limit or block.</li>
+</ul>
+<h3>S5 Data and index poisoning [ISO/IEC 42001 A.7.5; NIST MS 2.7; EU Art. 15; RBI 54(i); OWASP LLM04]</h3>
+<ul>
+<li><strong>Watches:</strong> malicious training or retrieval content.</li>
+<li><strong>How:</strong> source allow-lists, integrity hashes and anomaly checks on new data.</li>
+<li><strong>Metrics:</strong> unverified sources, unexplained changes.</li>
+<li><strong>Alert and action:</strong> tampering; restore a clean version.</li>
+</ul>
+<h3>S6 Artefact and dependency integrity [ISO/IEC 27001 A.8.8; NIST MG 3.2; EU Art. 15; RBI 53; OWASP LLM03]</h3>
+<ul>
+<li><strong>Watches:</strong> altered models, libraries or connectors.</li>
+<li><strong>How:</strong> verify signatures and scan dependencies and tool servers.</li>
+<li><strong>Metrics:</strong> signature failures, open critical vulnerabilities.</li>
+<li><strong>Alert and action:</strong> failed signature; stop deployment.</li>
+</ul>
+<h2>8. Continuous monitoring loop</h2>
+<blockquote>
+<p><strong>Read with Swimlanes 1 and 5.</strong> A signal becomes operationally useful only when it has an owner, a response, validation and a feedback path.</p>
+</blockquote>
+<p><strong>Why we need it:</strong> Detecting a problem is not enough. Alerts must reach someone, lead to a fix and stop the same failure returning.</p>
+<h3>K1 Thresholds and alerting [ISO/IEC 42001 Cl. 9.1; NIST MG 4.1; EU Art. 72; RBI 36]</h3>
+<ul>
+<li><strong>Watches:</strong> when a signal needs attention.</li>
+<li><strong>How:</strong> set baselines, warning and critical levels for each metric.</li>
+<li><strong>Metrics:</strong> alerts per week, false-alert rate.</li>
+<li><strong>Alert and action:</strong> noisy alerts; retune them.</li>
+</ul>
+<h3>K2 Triage and root cause [ISO/IEC 42001 Cl. 10; NIST MG 4.3; EU Art. 73; RBI 12(3)]</h3>
+<ul>
+<li><strong>Watches:</strong> how quickly problems are understood.</li>
+<li><strong>How:</strong> link alerts to traces, versions and recent changes.</li>
+<li><strong>Metrics:</strong> time to detect, time to resolve.</li>
+<li><strong>Alert and action:</strong> critical alert; assign, contain, then diagnose.</li>
+</ul>
+<h3>K3 Automatic fallback [ISO/IEC 42001 A.6.2.6; NIST MG 2.4; EU Art. 14; RBI 41, 56]</h3>
+<ul>
+<li><strong>Watches:</strong> conditions that make the current version unsafe.</li>
+<li><strong>How:</strong> circuit breakers switch to an earlier model, rules or a human.</li>
+<li><strong>Metrics:</strong> activations, recovery time.</li>
+<li><strong>Alert and action:</strong> breaker trips; verify the fallback and investigate.</li>
+</ul>
+<h3>K4 Retraining and update triggers [ISO/IEC 42001 A.6.2.6; NIST MG 4.2; EU Art. 43; RBI 39]</h3>
+<ul>
+<li><strong>Watches:</strong> when a model, prompt or index needs refreshing.</li>
+<li><strong>How:</strong> combine drift, performance and feedback signals.</li>
+<li><strong>Metrics:</strong> trigger count, gain after update.</li>
+<li><strong>Alert and action:</strong> trigger fires; update, then pass E2 before release.</li>
+</ul>
+<h3>K5 Feedback into evaluation [ISO/IEC 42001 Cl. 10; NIST MG 4.2; EU Art. 72; RBI 59]</h3>
+<ul>
+<li><strong>Watches:</strong> whether production failures recur.</li>
+<li><strong>How:</strong> turn each confirmed failure into a permanent test case.</li>
+<li><strong>Metrics:</strong> repeat failures, test coverage of failure types.</li>
+<li><strong>Alert and action:</strong> a repeat occurs; strengthen the test and the fix.</li>
+</ul>
+<h2>Tooling options</h2>
+<blockquote>
+<p><strong>Selection note.</strong> The tools below are examples, not endorsements. Choose them against required telemetry, deployment environment, security constraints, integration fit and support lifecycle.</p>
+</blockquote>
+<p>These are examples, not endorsements. Product names and features change, so check current documentation.</p>
+<table>
+<thead>
+<tr>
+  <th>Layer</th>
+  <th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Cloud and infrastructure</td>
+  <td>Amazon CloudWatch, Azure Monitor, Google Cloud Monitoring, Prometheus, Grafana</td>
+</tr>
+<tr>
+  <td>Tracing</td>
+  <td>OpenTelemetry, Langfuse, Arize Phoenix</td>
+</tr>
+<tr>
+  <td>Data and model drift</td>
+  <td>Amazon SageMaker Model Monitor, Evidently, Fiddler</td>
+</tr>
+<tr>
+  <td>Evaluation</td>
+  <td>Ragas, DeepEval, Promptfoo, MLflow</td>
+</tr>
+<tr>
+  <td>Guardrails and security</td>
+  <td>Amazon Bedrock Guardrails, Azure AI Content Safety, NeMo Guardrails, Llama Guard, Presidio, garak, PyRIT</td>
+</tr>
+</tbody>
+</table>
+<h2>More monitoring tools</h2>
+<p>Ownership changed for several tools in 2025 and 2026, so check product names and roadmaps before choosing.</p>
+<table>
+<thead>
+<tr>
+  <th>Category</th>
+  <th>Tool</th>
+  <th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Agent and LLM tracing</td>
+  <td>LangSmith, Braintrust, Comet Opik</td>
+  <td>Tracing and evaluation</td>
+</tr>
+<tr>
+  <td>Agent and LLM tracing</td>
+  <td>Langfuse</td>
+  <td><a href="https://ai-evals.tools/editorial/llm-evals-observability-company-acquisitions">Bought by ClickHouse</a>, 2026</td>
+</tr>
+<tr>
+  <td>Agent and LLM tracing</td>
+  <td>Arize AX and Phoenix</td>
+  <td><a href="https://fastero.com/blog/ai-agent-observability">Bought by Dynatrace</a>, 2026</td>
+</tr>
+<tr>
+  <td>Agent and LLM tracing</td>
+  <td>Splunk Agent Observability</td>
+  <td><a href="https://agnost.ai/blog/datadog-llm-observability-alternatives/">Formerly Galileo</a></td>
+</tr>
+<tr>
+  <td>Agent and LLM tracing</td>
+  <td>W&amp;B Weave</td>
+  <td>Part of CoreWeave</td>
+</tr>
+<tr>
+  <td>Application monitoring</td>
+  <td>Datadog Agent Observability, New Relic AI monitoring, Dynatrace</td>
+  <td>Fits existing operations stacks</td>
+</tr>
+<tr>
+  <td>Gateway and runtime security</td>
+  <td>Portkey in Prisma AIRS</td>
+  <td><a href="https://markaicode.com/facts/llm-observability-tools/">Bought by Palo Alto Networks</a>, 2026</td>
+</tr>
+<tr>
+  <td>Gateway and runtime security</td>
+  <td>Lakera, HiddenLayer, Zenity</td>
+  <td>Prompt, model and agent protection</td>
+</tr>
+<tr>
+  <td>Evaluation and testing</td>
+  <td>TruLens, Giskard, Deepchecks</td>
+  <td>Quality and risk tests</td>
+</tr>
+<tr>
+  <td>Drift</td>
+  <td>NannyML, Alibi Detect</td>
+  <td>Open-source libraries</td>
+</tr>
+<tr>
+  <td>Fairness and explainability</td>
+  <td>Fairlearn, AI Fairness 360, SHAP, AI Verify</td>
+  <td>Bias and attribution checks</td>
+</tr>
+</tbody>
+</table>
+<p>Avoid for new adoption: the <a href="https://markaicode.com/facts/llm-observability-tools/">WhyLabs hosted service is being discontinued</a>, and Helicone is in maintenance mode.</p>
+<h2>Control actions and standard references</h2>
+<p>Each monitoring control above is paired here with the control that prevents or contains the problem. NIST means AI RMF (MS is Measure, MG is Manage, GV is Govern). ISO means ISO/IEC 42001 unless marked 27 (ISO/IEC 27001). EU is the AI Act article, mostly for high-risk systems. RBI is the Model Risk Management Guidance paragraph. LLM codes are from the OWASP Top 10 for LLM applications (2025). A dash means none is mapped. These mappings are indicative, so verify them in the official texts.</p>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Control action</th>
+  <th>NIST</th>
+  <th>ISO</th>
+  <th>EU</th>
+  <th>RBI</th>
+  <th>OWASP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>C1</td>
+  <td>Autoscaling and model fallback</td>
+  <td>MS2.4</td>
+  <td>27: 8.14</td>
+  <td>15</td>
+  <td>41</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>C2</td>
+  <td>Retry limits, circuit breaker, failover</td>
+  <td>MG2.3</td>
+  <td>27: 8.14</td>
+  <td>15</td>
+  <td>41</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>C3</td>
+  <td>Capacity limits and reserved capacity</td>
+  <td>MS2.4</td>
+  <td>27: 8.6</td>
+  <td>15</td>
+  <td>35</td>
+  <td>LLM10</td>
+</tr>
+<tr>
+  <td>C4</td>
+  <td>Quotas and budget caps</td>
+  <td>MG2.1</td>
+  <td>A.4</td>
+  <td>-</td>
+  <td>-</td>
+  <td>LLM10</td>
+</tr>
+<tr>
+  <td>C5</td>
+  <td>Least privilege and key rotation</td>
+  <td>MS2.7</td>
+  <td>27: 5.15</td>
+  <td>15</td>
+  <td>53</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>C6</td>
+  <td>Policy as code with auto-remediation</td>
+  <td>MS2.7</td>
+  <td>27: 8.9</td>
+  <td>15</td>
+  <td>53</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>C7</td>
+  <td>Mandatory logging at the gateway</td>
+  <td>MS2.8</td>
+  <td>A.6.2.8, 27: 8.15</td>
+  <td>12, 19</td>
+  <td>52</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>C8</td>
+  <td>Version pinning and retest on change</td>
+  <td>MG3.2</td>
+  <td>A.10.3</td>
+  <td>25, 72</td>
+  <td>47</td>
+  <td>LLM03</td>
+</tr>
+<tr>
+  <td>D1</td>
+  <td>Validation gate and quarantine</td>
+  <td>MS2.3</td>
+  <td>A.7.4</td>
+  <td>10</td>
+  <td>27</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>D2</td>
+  <td>Drift threshold triggers review</td>
+  <td>MS2.4</td>
+  <td>A.6.2.6</td>
+  <td>72</td>
+  <td>49(6)</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>D3</td>
+  <td>Shared feature definitions</td>
+  <td>MS2.4</td>
+  <td>A.7.6</td>
+  <td>15</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>D4</td>
+  <td>Freshness limits and stale-data fallback</td>
+  <td>MS2.4</td>
+  <td>A.7</td>
+  <td>15</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>D5</td>
+  <td>Minimum retrieval score before answering</td>
+  <td>MS2.5</td>
+  <td>A.6.2.6</td>
+  <td>15</td>
+  <td>36</td>
+  <td>LLM08</td>
+</tr>
+<tr>
+  <td>D6</td>
+  <td>Scheduled sync and verified deletion</td>
+  <td>MS2.4</td>
+  <td>A.7</td>
+  <td>-</td>
+  <td>36</td>
+  <td>LLM08</td>
+</tr>
+<tr>
+  <td>D7</td>
+  <td>Content and test-set updates</td>
+  <td>MG4.1</td>
+  <td>A.6.2.6</td>
+  <td>72</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>M1</td>
+  <td>Rollback or retrain below threshold</td>
+  <td>MS2.3</td>
+  <td>A.6.2.6</td>
+  <td>15, 72</td>
+  <td>16, 36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>M2</td>
+  <td>Retraining with revalidation</td>
+  <td>MS2.4</td>
+  <td>A.6.2.6</td>
+  <td>72</td>
+  <td>39, 49(6)</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>M3</td>
+  <td>Hold releases and check inputs</td>
+  <td>MS2.4</td>
+  <td>A.6.2.6</td>
+  <td>72</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>M4</td>
+  <td>Recalibrate or move thresholds</td>
+  <td>MS2.5</td>
+  <td>A.6.2.6</td>
+  <td>15</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>M5</td>
+  <td>Restrict use in failing segments</td>
+  <td>MS2.11</td>
+  <td>A.6.2.6</td>
+  <td>72</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>M6</td>
+  <td>Mitigate and retest bias</td>
+  <td>MS2.11</td>
+  <td>A.5.4</td>
+  <td>10, 72</td>
+  <td>49(3)</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>M7</td>
+  <td>Feature review and leakage fix</td>
+  <td>MS2.9</td>
+  <td>A.6.2.6</td>
+  <td>13</td>
+  <td>49(1)</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>E1</td>
+  <td>Block release on critical failure</td>
+  <td>MS2.3</td>
+  <td>A.6.2.4</td>
+  <td>9</td>
+  <td>28-30</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>E2</td>
+  <td>Automated release gate</td>
+  <td>MG1.1</td>
+  <td>A.6.2.5</td>
+  <td>9</td>
+  <td>39</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>E3</td>
+  <td>Review queue for low scores</td>
+  <td>MS2.4</td>
+  <td>A.6.2.6</td>
+  <td>72</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>E4</td>
+  <td>Recalibrate the judge before use</td>
+  <td>MS2.13</td>
+  <td>Cl.9.1</td>
+  <td>-</td>
+  <td>-</td>
+  <td>LLM09</td>
+</tr>
+<tr>
+  <td>E5</td>
+  <td>Route high-risk cases to experts</td>
+  <td>MS3.3</td>
+  <td>A.9</td>
+  <td>14</td>
+  <td>56</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>E6</td>
+  <td>Canary limit and automatic rollback</td>
+  <td>MG2.4</td>
+  <td>A.6.2.5</td>
+  <td>-</td>
+  <td>38</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>E7</td>
+  <td>Fix, retest and add to the test set</td>
+  <td>MS2.7</td>
+  <td>A.6.2.4</td>
+  <td>9, 15</td>
+  <td>50</td>
+  <td>LLM01</td>
+</tr>
+<tr>
+  <td>L1</td>
+  <td>Require citations or abstain</td>
+  <td>MS2.5</td>
+  <td>A.6.2.6</td>
+  <td>15</td>
+  <td>49(2)</td>
+  <td>LLM09</td>
+</tr>
+<tr>
+  <td>L2</td>
+  <td>Improve prompts and intent routing</td>
+  <td>MS2.5</td>
+  <td>A.6.2.6</td>
+  <td>15</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>L3</td>
+  <td>Verification step or human review</td>
+  <td>MS2.5</td>
+  <td>A.6.2.6</td>
+  <td>15</td>
+  <td>49(2)</td>
+  <td>LLM09</td>
+</tr>
+<tr>
+  <td>L4</td>
+  <td>Input and output filters</td>
+  <td>MS2.6</td>
+  <td>A.6.2.6</td>
+  <td>9</td>
+  <td>24</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>L5</td>
+  <td>Constrained generation</td>
+  <td>MS2.5</td>
+  <td>A.6.2.6</td>
+  <td>15</td>
+  <td>49(5)</td>
+  <td>LLM09</td>
+</tr>
+<tr>
+  <td>L6</td>
+  <td>Policy rules tested both ways</td>
+  <td>MS2.6</td>
+  <td>A.9.4</td>
+  <td>-</td>
+  <td>-</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>L7</td>
+  <td>Schema validation before downstream use</td>
+  <td>MS2.5</td>
+  <td>27: 8.28</td>
+  <td>15</td>
+  <td>53</td>
+  <td>LLM05</td>
+</tr>
+<tr>
+  <td>L8</td>
+  <td>Feedback triage and human handoff</td>
+  <td>MS3.3</td>
+  <td>A.8.3</td>
+  <td>72</td>
+  <td>55</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>A1</td>
+  <td>No action without a trace</td>
+  <td>MS2.8</td>
+  <td>A.6.2.8</td>
+  <td>12</td>
+  <td>54(ii)</td>
+  <td>LLM06</td>
+</tr>
+<tr>
+  <td>A2</td>
+  <td>Verify system state before reporting success</td>
+  <td>MS2.5</td>
+  <td>A.6.2.6</td>
+  <td>15</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>A3</td>
+  <td>Tool allow-list per task</td>
+  <td>MG3.1</td>
+  <td>A.9.4</td>
+  <td>15</td>
+  <td>54(ii)</td>
+  <td>LLM06</td>
+</tr>
+<tr>
+  <td>A4</td>
+  <td>Argument validation before execution</td>
+  <td>MS2.7</td>
+  <td>27: 8.28</td>
+  <td>15</td>
+  <td>54(ii)</td>
+  <td>LLM05</td>
+</tr>
+<tr>
+  <td>A5</td>
+  <td>Scope checks and stop conditions</td>
+  <td>MG2.4</td>
+  <td>A.9.4</td>
+  <td>14</td>
+  <td>54(ii)</td>
+  <td>LLM06</td>
+</tr>
+<tr>
+  <td>A6</td>
+  <td>Step, time and spend limits</td>
+  <td>MG2.2</td>
+  <td>A.6.2.6</td>
+  <td>-</td>
+  <td>54(ii)</td>
+  <td>LLM10</td>
+</tr>
+<tr>
+  <td>A7</td>
+  <td>Policy enforcement and human approval</td>
+  <td>MG2.4</td>
+  <td>A.9</td>
+  <td>14</td>
+  <td>54(ii), 56</td>
+  <td>LLM06</td>
+</tr>
+<tr>
+  <td>A8</td>
+  <td>Authenticated handoffs</td>
+  <td>MS2.7</td>
+  <td>27: 8.20</td>
+  <td>15</td>
+  <td>54</td>
+  <td>LLM06</td>
+</tr>
+<tr>
+  <td>A9</td>
+  <td>Trusted-source writes and expiry</td>
+  <td>MS2.7</td>
+  <td>A.7</td>
+  <td>15</td>
+  <td>54</td>
+  <td>LLM04</td>
+</tr>
+<tr>
+  <td>A10</td>
+  <td>Autonomy levels with approval gates</td>
+  <td>MG2.4</td>
+  <td>A.9</td>
+  <td>14</td>
+  <td>56-59</td>
+  <td>LLM06</td>
+</tr>
+<tr>
+  <td>S1</td>
+  <td>Isolate untrusted content and limit tools</td>
+  <td>MS2.7</td>
+  <td>27: 8.16</td>
+  <td>15</td>
+  <td>54(i)</td>
+  <td>LLM01</td>
+</tr>
+<tr>
+  <td>S2</td>
+  <td>Guard classifiers and account throttling</td>
+  <td>MS2.7</td>
+  <td>27: 8.16</td>
+  <td>15</td>
+  <td>54(i)</td>
+  <td>LLM01</td>
+</tr>
+<tr>
+  <td>S3</td>
+  <td>Masking, output filtering, canaries</td>
+  <td>MS2.10</td>
+  <td>27: 8.11, 8.12</td>
+  <td>15</td>
+  <td>54(i)</td>
+  <td>LLM02, LLM07</td>
+</tr>
+<tr>
+  <td>S4</td>
+  <td>Rate limits and identity checks</td>
+  <td>MS2.7</td>
+  <td>27: 8.16</td>
+  <td>15</td>
+  <td>53</td>
+  <td>LLM10</td>
+</tr>
+<tr>
+  <td>S5</td>
+  <td>Source allow-list and integrity hashes</td>
+  <td>MS2.7</td>
+  <td>A.7.5</td>
+  <td>15</td>
+  <td>54(i)</td>
+  <td>LLM04</td>
+</tr>
+<tr>
+  <td>S6</td>
+  <td>Signed artefacts and dependency scanning</td>
+  <td>MG3.2</td>
+  <td>27: 8.8</td>
+  <td>15</td>
+  <td>53</td>
+  <td>LLM03</td>
+</tr>
+<tr>
+  <td>K1</td>
+  <td>Owned alerts with severity levels</td>
+  <td>MG4.1</td>
+  <td>Cl.9.1</td>
+  <td>72</td>
+  <td>36</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>K2</td>
+  <td>Containment first, then root cause</td>
+  <td>MG4.3</td>
+  <td>Cl.10</td>
+  <td>73</td>
+  <td>12(3)</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>K3</td>
+  <td>Tested kill switch and fallback</td>
+  <td>MG2.4</td>
+  <td>A.6.2.6</td>
+  <td>14</td>
+  <td>41, 56</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>K4</td>
+  <td>Change thresholds and revalidation</td>
+  <td>MG4.2</td>
+  <td>A.6.2.6</td>
+  <td>43</td>
+  <td>39</td>
+  <td>-</td>
+</tr>
+<tr>
+  <td>K5</td>
+  <td>Failures become regression tests</td>
+  <td>MG4.2</td>
+  <td>Cl.10</td>
+  <td>72</td>
+  <td>59</td>
+  <td>-</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Reading the control IDs as a traceability chain</h2>
+<p>A control should be traceable from the observed signal to the action taken:</p>
+<p><strong>Control ID → observed evidence → metric → threshold/event → alert → action → owner → validation → audit record</strong></p>
+<p>This chain helps distinguish a dashboard metric from an operational control. A metric without an owner or response path is visibility, not a complete control.</p>
+<h2>Implementation notes</h2>
+<ol>
+<li>Treat the thresholds in this catalogue as initial examples; establish approved baselines and tune by use case.</li>
+<li>Define a named owner and escalation route for every alert.</li>
+<li>Keep the policy decision outside the model or agent wherever an independent enforcement point is required.</li>
+<li>Record model, prompt, tool, data and configuration versions alongside traces.</li>
+<li>Protect monitoring data: traces and prompts may contain confidential or personal information.</li>
+<li>Test the monitoring pipeline itself; missing telemetry can make an apparently healthy system unverifiable.</li>
+<li>Convert confirmed production failures into evaluation cases and regression tests.</li>
+</ol>
+<hr />
+<p><em>End of Tufte-style edition. Control descriptions and standards mappings are retained from the supplied source document; the swimlanes are explanatory operating-model diagrams.</em></p>
+</main><footer>AI Monitoring Capabilities: Cloud to Agents · Tufte-inspired edition · Native SVG swimlane diagrams</footer></div></body></html>
